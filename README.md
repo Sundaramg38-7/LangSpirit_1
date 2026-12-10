@@ -22,7 +22,7 @@ A Java 17 and Spring Boot web application for learning languages. It provides se
 - Role checks for Admin, Instructor, and Learner API operations.
 - BCrypt password hashing for new and changed passwords.
 - Existing legacy plain-text passwords are upgraded to BCrypt after a successful login.
-- Session tokens are held in application memory; restarting the server logs all users out.
+- Session tokens are generated from cryptographically secure random bytes. Only SHA-256 token hashes are stored in the database. Sessions expire after eight hours and are revoked on logout.
 
 ### Admin
 - Manage users and roles.
@@ -128,4 +128,4 @@ src/main/resources/
 
 ## Security notes
 
-This is an academic/demo application, not a production-ready identity system. Before public deployment, use Spring Security with a hardened authentication flow, expiring/revocable persistent sessions, CSRF protection where applicable, HTTPS, strict input validation, rate limiting, environment-based secrets, and a production database with backups.
+This is an academic/demo application, not a production-ready identity system. This remains an academic baseline, not a complete production identity platform. It uses BCrypt password hashes and database-backed expiring/revocable sessions, storing only token hashes. Before public deployment, add a full Spring Security filter chain, HTTPS, rate limiting, account lockout, security monitoring, externalized secrets, and production database backups.
