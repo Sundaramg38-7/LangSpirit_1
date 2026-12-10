@@ -36,8 +36,8 @@ public class PostController {
         if (message == null || message.isBlank())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message cannot be empty");
         Post p = new Post();
-        p.authorName = user.name;
-        p.authorRole = user.role;
+        p.authorName = user.getName();
+        p.authorRole = user.getRole();
         p.message = message;
         posts.save(p);
         return Map.of("message", "Posted");
