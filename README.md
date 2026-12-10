@@ -1,124 +1,131 @@
-# Online Language Learning Platform
+# LangSpirit — Online Language Learning Platform
 
-A web-based language learning platform built with **Java Servlets, JDBC and a JavaScript frontend**.
-Users can take interactive lessons and quizzes, track their progress, get feedback from instructors and talk to other learners. Administrators manage users, lesson content and system settings.
+A Java 17 and Spring Boot web application for learning languages. It provides separate Admin, Instructor, and Learner experiences with lesson approval, quizzes, progress tracking, feedback, and a discussion board.
 
-## Tech Stack
+## Technology stack
 
-| Layer    | Technology |
-|----------|------------|
-| Frontend | HTML, CSS, JavaScript (`src/main/webapp`) |
-| Backend  | Java 17, Servlets (javax.servlet 4), Gson (JSON) |
-| Database | JDBC with H2 (file based, no installation). MySQL optional |
-| Server   | Jetty (Maven plugin). The WAR also runs on Tomcat 9 |
-| Build    | Maven |
+- Java 17
+- Spring Boot 3.2.5
+- Spring MVC / REST APIs
+- Spring Data JPA (Hibernate)
+- Spring JDBC / JdbcTemplate
+- H2 database (file-backed for local development)
+- BCrypt password hashing
+- HTML, CSS, and JavaScript frontend
 
-## User Roles and Features
+> This repository is a Spring Boot application. It does not use a standalone Servlet 4 / Jetty deployment or a manually implemented JDBC DAO layer. A small servlet endpoint is included to demonstrate servlet registration and direct JDBC connectivity for academic evaluation.
 
-**Admin**
-- User management: create, edit and delete users and roles
-- Content management: approve or reject lessons submitted by instructors
-- System settings: platform name, enable or disable registration
-- Activity monitoring: live log of user actions
+## Features
 
-**Instructor**
-- Create lessons with quiz questions
-- Provide feedback to learners
-- Track learner progress (quiz scores)
+### Authentication and roles
+- Learner registration and login.
+- Role checks for Admin, Instructor, and Learner API operations.
+- BCrypt password hashing for new and changed passwords.
+- Existing legacy plain-text passwords are upgraded to BCrypt after a successful login.
+- Session tokens are held in application memory; restarting the server logs all users out.
 
-**Learner**
-- Register, login and browse approved lessons
-- Take quizzes (auto graded)
-- View own progress and instructor feedback
-- Discussion board to interact with other learners
+### Admin
+- Manage users and roles.
+- Review and approve/reject instructor lessons.
+- Manage platform settings.
+- View recent activity.
 
-## How to Run
+### Instructor
+- Create lessons and quizzes.
+- View own lessons.
+- Track learner progress and provide feedback.
 
-**Requirements:** JDK 17 or newer, Maven, internet connection (first run downloads dependencies).
+### Learner
+- Browse approved lessons.
+- Submit quiz answers and view progress.
+- Read instructor feedback.
+- Participate in the discussion board.
 
-1. Open a terminal in the project folder (the folder that contains `pom.xml`).
-2. Run:
+## Requirements
+
+- JDK 17 or newer
+- Maven 3.8+ (or use the included Maven Wrapper if added later)
+
+## Run locally
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/Sundaramg38-7/LangSpirit_1.git
+   cd LangSpirit_1
    ```
-   mvn jetty:run
+
+2. Start the application:
+   ```bash
+   mvn spring-boot:run
    ```
-3. When the terminal shows `Started Jetty Server`, open **http://localhost:8080**
-4. Press `Ctrl + C` in the terminal to stop the server.
 
-## Demo Accounts
+3. Open [http://localhost:8080](http://localhost:8080).
 
-| Role       | Email                 | Password |
-|------------|-----------------------|----------|
-| Admin      | admin@demo.com        | admin123 |
-| Instructor | instructor@demo.com   | teach123 |
-| Learner    | learner@demo.com      | learn123 |
+The application creates its local H2 database under `./data/` on first run. The directory is intentionally ignored by Git.
 
-## Project Structure
+## Demo accounts
 
+The first run seeds the following development accounts when the user table is empty:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@demo.com | admin123 |
+| Instructor | instructor@demo.com | teach123 |
+| Learner | learner@demo.com | learn123 |
+
+These are public demo credentials. Change or remove them before deploying anywhere beyond a local classroom demonstration. The seeder does not overwrite an existing database.
+
+## JDBC and Servlet demonstration
+
+After starting the app, open:
+
+`GET http://localhost:8080/technical/jdbc-check`
+
+The servlet executes a read-only `SELECT 1` using Spring's `JdbcTemplate` and reports whether the configured database connection works.
+
+## API overview
+
+All API endpoints use the `/api` prefix. Authenticated endpoints accept the session token in the `X-Auth-Token` request header.
+
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `GET /api/settings/public`
+- Admin routes: `/api/admin/**`
+- Instructor routes: `/api/instructor/**`
+- Learner routes: `/api/learner/**`
+- Discussion routes: `/api/posts`
+
+## Configuration
+
+Default local database settings are in `src/main/resources/application.properties`. To use another database, configure the Spring datasource URL, username, password, and the matching JDBC driver in `pom.xml`.
+
+Do not commit real database files, credentials, API keys, or production secrets. Keep local database files in the ignored `data/` directory.
+
+## Build
+
+Compile and package the project:
+
+```bash
+mvn clean verify
 ```
-language-platform-web
- ├── pom.xml
- ├── README.md
- └── src/main
-     ├── java/com/langlearn
-     │   ├── model/       User (abstract), Admin, Instructor, Learner, UserFactory,
-     │   │                Lesson, Question, Progress, Feedback, Post, ActivityLog
-     │   ├── dao/         Dao (interface), BaseDao<T>, Database, UserDao, LessonDao,
-     │   │                ProgressDao, FeedbackDao, PostDao, ActivityDao, SettingDao
-     │   ├── exception/   AppException
-     │   ├── service/     ActivityLogger (background thread), SessionStore
-     │   ├── listener/    AppInitListener (startup: tables + demo data)
-     │   └── servlet/     BaseServlet, AuthServlet, AdminServlet, InstructorServlet,
-     │                    LearnerServlet, PostServlet, PublicSettingsServlet
-     ├── resources/       db.properties (database configuration)
-     └── webapp/          index.html, style.css, app.js, WEB-INF/web.xml
+
+The generated build output is placed in `target/` and is not committed to Git.
+
+## Project structure
+
+```text
+src/main/java/com/langlearn/
+  controller/   REST controllers for authentication and user roles
+  model/        JPA entities
+  repository/   Spring Data JPA repositories
+  service/      Authentication, password hashing, and activity services
+  technical/    Servlet and JDBC demonstration
+src/main/resources/
+  static/       Frontend HTML, CSS, and JavaScript
+  application.properties
 ```
 
-## Java Concepts Used
+## Security notes
 
-| Concept | Where |
-|---------|-------|
-| Inheritance, abstraction, polymorphism | `User` (abstract) with `Admin`, `Instructor`, `Learner`; `getDashboardTitle()` and `canManageUsers()` behave differently per role |
-| Interface | `Dao<T>` |
-| Exception handling | Custom `AppException` with an HTTP status code, handled centrally in `BaseServlet` |
-| Generics and collections | `BaseDao<T>`, `List`, `Map`, `Optional`, `BlockingQueue` |
-| Multithreading and synchronization | `ActivityLogger` (background thread with a queue), `synchronized` methods in `SessionStore` and `ActivityLogger` |
-| Encapsulation | Private fields with getters and setters in model classes |
-| JDBC | `Database` (connection, table creation), `BaseDao` (`PreparedStatement`, `ResultSet`), one DAO class per table, transaction (commit and rollback) in `LessonDao.save()` |
-| Servlets | `@WebServlet` classes using `doGet`, `doPost`, `doPut`, `doDelete`; `ServletContextListener` for startup |
-
-## Database Tables
-
-`app_users`, `lessons`, `questions`, `progress`, `feedback`, `posts`, `activity_log`, `settings`
-
-Tables and demo data are created automatically on first start. Data is stored in the `data/` folder. To reset everything, stop the server and delete the `data/` folder.
-
-To use MySQL instead of H2, add the `mysql-connector-j` dependency to `pom.xml` and change the values in `src/main/resources/db.properties` (instructions are in the file).
-
-## REST API (used by the frontend)
-
-| Method | URL | Who |
-|--------|-----|-----|
-| POST | `/api/auth/login`, `/api/auth/register`, `/api/auth/logout` | everyone |
-| GET | `/api/settings/public` | everyone |
-| GET, POST, PUT, DELETE | `/api/admin/users` | Admin |
-| GET, POST | `/api/admin/lessons`, `/api/admin/lessons/{id}/approve` or `reject` | Admin |
-| GET, PUT | `/api/admin/settings` | Admin |
-| GET | `/api/admin/activity` | Admin |
-| GET, POST, DELETE | `/api/instructor/lessons` | Instructor |
-| GET | `/api/instructor/progress`, `/api/instructor/learners` | Instructor |
-| POST | `/api/instructor/feedback` | Instructor |
-| GET | `/api/learner/lessons`, `/api/learner/lessons/{id}` | Learner |
-| POST | `/api/learner/lessons/{id}/submit` | Learner |
-| GET | `/api/learner/progress`, `/api/learner/feedback` | Learner |
-| GET, POST | `/api/posts` | all logged-in users |
-
-## Troubleshooting
-
-- **`No plugin found for prefix 'jetty'`**: the terminal is not in the folder that contains `pom.xml`. Use `cd` to go to that folder and run `dir` to confirm `pom.xml` is listed.
-- **`Address already in use`**: another server is using port 8080. Stop it with `Ctrl + C` and run again.
-- **Page not loading**: wait for `Started Jetty Server` in the terminal before opening the browser, and use `http://` (not `https://`).
-
-## Limitations and Future Scope
-
-- Passwords are stored as plain text and sessions are kept in memory. Future work: BCrypt password hashing and JWT authentication.
-- Possible additions: lesson editing, audio and video lessons, certificates, leaderboard.
+This is an academic/demo application, not a production-ready identity system. Before public deployment, use Spring Security with a hardened authentication flow, expiring/revocable persistent sessions, CSRF protection where applicable, HTTPS, strict input validation, rate limiting, environment-based secrets, and a production database with backups.
