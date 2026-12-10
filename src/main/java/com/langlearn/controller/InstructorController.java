@@ -38,17 +38,17 @@ public class InstructorController {
         body.id = null;
         body.questions.forEach(q -> q.id = null);
         body.status = "PENDING";
-        body.instructorId = instructor.id;
-        body.instructorName = instructor.name;
+        body.instructorId = instructor.getId();
+        body.instructorName = instructor.getName();
         lessons.save(body);
-        activity.log(instructor.name + " submitted lesson '" + body.title + "' for approval");
+        activity.log(instructor.getName() + " submitted lesson '" + body.title + "' for approval");
         return Map.of("message", "Lesson created successfully and sent for admin approval");
     }
 
     @GetMapping("/lessons")
     public List<Lesson> myLessons(@RequestHeader(value = "X-Auth-Token", required = false) String token) {
         User instructor = auth.require(token, "INSTRUCTOR");
-        return lessons.findByInstructorId(instructor.id);
+        return lessons.findByInstructorId(instructor.getId());
     }
 
     @DeleteMapping("/lessons/{id}")
@@ -56,10 +56,10 @@ public class InstructorController {
                                             @PathVariable Long id) {
         User instructor = auth.require(token, "INSTRUCTOR");
         Lesson lesson = lessons.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Lesson not found"));
-        if (!instructor.id.equals(lesson.instructorId))
+        if (!instructor.getId().equals(lesson.instructorId))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only delete your own lessons");
         lessons.delete(lesson);
-        activity.log(instructor.name + " deleted lesson '" + lesson.title + "'");
+        activity.log(instructor.getName() + " deleted lesson '" + lesson.title + "'");
         return Map.of("message", "Lesson deleted");
     }
 
@@ -87,12 +87,12 @@ public class InstructorController {
         User learner = users.findById(Long.parseLong(body.get("learnerId")))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Learner not found"));
         Feedback f = new Feedback();
-        f.learnerId = learner.id;
-        f.learnerName = learner.name;
-        f.instructorName = instructor.name;
+        f.learnerId = learner.getId();
+        f.learnerName = learner.getName();
+        f.instructorName = instructor.getName();
         f.message = message;
         feedbackRepo.save(f);
-        activity.log(instructor.name + " gave feedback to " + learner.name);
+        activity.log(instructor.getName() + " gave feedback to " + learner.getName());
         return Map.of("message", "Feedback submitted successfully");
     }
 }
