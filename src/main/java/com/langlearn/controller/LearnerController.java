@@ -55,14 +55,14 @@ public class LearnerController {
                     && answers.get(i) == lesson.questions.get(i).correctOption) score++;
         }
         Progress p = new Progress();
-        p.learnerId = learner.id;
-        p.learnerName = learner.name;
+        p.learnerId = learner.getId();
+        p.learnerName = learner.getName();
         p.lessonId = lesson.id;
         p.lessonTitle = lesson.title;
         p.score = score;
         p.total = lesson.questions.size();
         progressRepo.save(p);
-        activity.log(learner.name + " scored " + score + "/" + p.total + " in '" + lesson.title + "'");
+        activity.log(learner.getName() + " scored " + score + "/" + p.total + " in '" + lesson.title + "'");
 
         Map<String, Object> result = new HashMap<>();
         result.put("score", score);
@@ -73,12 +73,12 @@ public class LearnerController {
     @GetMapping("/progress")
     public List<Progress> myProgress(@RequestHeader(value = "X-Auth-Token", required = false) String token) {
         User learner = auth.require(token, "LEARNER");
-        return progressRepo.findByLearnerIdOrderByTakenAtDesc(learner.id);
+        return progressRepo.findByLearnerIdOrderByTakenAtDesc(learner.getId());
     }
 
     @GetMapping("/feedback")
     public List<Feedback> myFeedback(@RequestHeader(value = "X-Auth-Token", required = false) String token) {
         User learner = auth.require(token, "LEARNER");
-        return feedbackRepo.findByLearnerIdOrderByCreatedAtDesc(learner.id);
+        return feedbackRepo.findByLearnerIdOrderByCreatedAtDesc(learner.getId());
     }
 }
