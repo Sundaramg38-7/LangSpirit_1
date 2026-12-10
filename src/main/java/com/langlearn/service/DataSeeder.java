@@ -11,18 +11,19 @@ public class DataSeeder implements CommandLineRunner {
     private final UserRepository users;
     private final LessonRepository lessons;
     private final SettingRepository settings;
+    private final PasswordService passwords;
 
-    public DataSeeder(UserRepository users, LessonRepository lessons, SettingRepository settings) {
-        this.users = users; this.lessons = lessons; this.settings = settings;
+    public DataSeeder(UserRepository users, LessonRepository lessons, SettingRepository settings, PasswordService passwords) {
+        this.users = users; this.lessons = lessons; this.settings = settings; this.passwords = passwords;
     }
 
     @Override
     public void run(String... args) {
         if (users.count() > 0) return;
 
-        users.save(new User("Admin", "admin@demo.com", "admin123", "ADMIN"));
-        User instructor = users.save(new User("Maria Instructor", "instructor@demo.com", "teach123", "INSTRUCTOR"));
-        users.save(new User("Ravi Learner", "learner@demo.com", "learn123", "LEARNER"));
+        users.save(new User("Admin", "admin@demo.com", passwords.encode("admin123"), "ADMIN"));
+        User instructor = users.save(new User("Maria Instructor", "instructor@demo.com", passwords.encode("teach123"), "INSTRUCTOR"));
+        users.save(new User("Ravi Learner", "learner@demo.com", passwords.encode("learn123"), "LEARNER"));
 
         settings.save(new Setting("platformName", "LinguaLearn"));
         settings.save(new Setting("allowRegistration", "true"));
@@ -32,8 +33,8 @@ public class DataSeeder implements CommandLineRunner {
         l.language = "Spanish";
         l.content = "Hola = Hello\nBuenos días = Good morning\nBuenas noches = Good night\nGracias = Thank you\nAdiós = Goodbye";
         l.status = "APPROVED";
-        l.instructorId = instructor.id;
-        l.instructorName = instructor.name;
+        l.instructorId = instructor.getId();
+        l.instructorName = instructor.getName();
 
         l.questions.add(q("What does 'Gracias' mean?", "Hello", "Thank you", "Goodbye", "Good night", 2));
         l.questions.add(q("How do you say 'Good morning'?", "Buenas noches", "Adiós", "Buenos días", "Hola", 3));

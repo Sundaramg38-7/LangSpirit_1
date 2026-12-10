@@ -4,6 +4,7 @@ import com.langlearn.model.*;
 import com.langlearn.repository.*;
 import com.langlearn.service.ActivityService;
 import com.langlearn.service.AuthService;
+import com.langlearn.service.PasswordService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -11,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -21,11 +23,12 @@ public class AdminController {
     private final ActivityRepository activityRepo;
     private final AuthService auth;
     private final ActivityService activity;
+    private final PasswordService passwords;
 
     public AdminController(UserRepository users, LessonRepository lessons, SettingRepository settings,
-                           ActivityRepository activityRepo, AuthService auth, ActivityService activity) {
+                           ActivityRepository activityRepo, AuthService auth, ActivityService activity, PasswordService passwords) {
         this.users = users; this.lessons = lessons; this.settings = settings;
-        this.activityRepo = activityRepo; this.auth = auth; this.activity = activity;
+        this.activityRepo = activityRepo; this.auth = auth; this.activity = activity; this.passwords = passwords;
     }
 
     // ---------- User Management ----------
@@ -40,10 +43,10 @@ public class AdminController {
                                           @RequestBody User body) {
         User admin = auth.require(token, "ADMIN");
         validate(body);
-        if (users.findByEmail(body.email).isPresent())
+        if (users.findByEmail(body.getEmail()).isPresent())
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
-        users.save(new User(body.name, body.email, body.password, body.role));
-        activity.log(admin.name + " created user " + body.email);
+        users.save(new User(body.getName().trim(), body.getEmail().trim().toLowerCase(Locale.ROOT), passwords.encode(body.getPassword()), body.getRole()));
+        activity.log(admin.getName() + " created user " + body.getEmail());
         return Map.of("message", "User created successfully");
     }
 
@@ -52,12 +55,15 @@ public class AdminController {
                                           @PathVariable Long id, @RequestBody User body) {
         User admin = auth.require(token, "ADMIN");
         User user = users.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-        if (body.name != null && !body.name.isBlank()) user.name = body.name;
-        if (body.email != null && !body.email.isBlank()) user.email = body.email;
-        if (body.password != null && !body.password.isBlank()) user.password = body.password;
-        if (body.role != null) user.role = body.role;
+        if (body.getName() != null && !body.getName().isBlank()) user.setName(body.getName());
+        if (body.getEmail() != null && !body.getEmail().isBlank()) user.setEmail(body.getEmail());
+        if (body.getPassword() != null && !body.getPassword().isBlank()) {
+            if (body.getPassword().length() < 8) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be at least 8 characters");
+            user.setPassword(passwords.encode(body.getPassword()));
+        }
+        if (body.getRole() != null) user.setRole(body.getRole());
         users.save(user);
-        activity.log(admin.name + " updated user " + user.email);
+        activity.log(admin.getName() + " updated user " + user.getEmail());
         return Map.of("message", "User updated successfully");
     }
 
@@ -65,10 +71,10 @@ public class AdminController {
     public Map<String, String> deleteUser(@RequestHeader(value = "X-Auth-Token", required = false) String token,
                                           @PathVariable Long id) {
         User admin = auth.require(token, "ADMIN");
-        if (admin.id.equals(id))
+        if (admin.getId().equals(id))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot delete your own account");
         users.deleteById(id);
-        activity.log(admin.name + " deleted user #" + id);
+        activity.log(admin.getName() + " deleted user #" + id);
         return Map.of("message", "User deleted successfully");
     }
 
@@ -88,7 +94,7 @@ public class AdminController {
         else if (decision.equals("reject")) lesson.status = "REJECTED";
         else throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use approve or reject");
         lessons.save(lesson);
-        activity.log(admin.name + " " + decision + "d lesson '" + lesson.title + "'");
+        activity.log(admin.getName() + " " + decision + "d lesson '" + lesson.title + "'");
         return Map.of("message", "Lesson " + lesson.status.toLowerCase());
     }
 
@@ -106,7 +112,7 @@ public class AdminController {
                                               @RequestBody Map<String, String> body) {
         User admin = auth.require(token, "ADMIN");
         body.forEach((k, v) -> settings.save(new Setting(k, v)));
-        activity.log(admin.name + " updated system settings");
+        activity.log(admin.getName() + " updated system settings");
         return Map.of("message", "Settings updated successfully");
     }
 
@@ -118,10 +124,10 @@ public class AdminController {
     }
 
     private void validate(User u) {
-        if (u.name == null || u.name.isBlank() || u.email == null || u.email.isBlank()
-                || u.password == null || u.password.length() < 4)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name, email and password (min 4 chars) are required");
-        if (!List.of("ADMIN", "INSTRUCTOR", "LEARNER").contains(u.role))
+        if (u.getName() == null || u.getName().isBlank() || u.getEmail() == null || u.getEmail().isBlank()
+                || u.getPassword() == null || u.getPassword().length() < 8)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name, email and password (min 8 characters) are required");
+        if (!List.of("ADMIN", "INSTRUCTOR", "LEARNER").contains(u.getRole()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Role must be ADMIN, INSTRUCTOR or LEARNER");
     }
 }
