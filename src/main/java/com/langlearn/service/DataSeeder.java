@@ -33,8 +33,8 @@ public class DataSeeder implements CommandLineRunner {
         l.language = "Spanish";
         l.content = "Hola = Hello\nBuenos días = Good morning\nBuenas noches = Good night\nGracias = Thank you\nAdiós = Goodbye";
         l.status = "APPROVED";
-        l.instructorId = instructor.id;
-        l.instructorName = instructor.name;
+        l.instructorId = instructor.getId();
+        l.instructorName = instructor.getName();
 
         l.questions.add(q("What does 'Gracias' mean?", "Hello", "Thank you", "Goodbye", "Good night", 2));
         l.questions.add(q("How do you say 'Good morning'?", "Buenas noches", "Adiós", "Buenos días", "Hola", 3));
